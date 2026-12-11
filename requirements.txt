@@ -1,0 +1,13 @@
+# PyTorch: install the CUDA build first, e.g.
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cu121
+torch>=2.2
+torchvision
+numpy
+opencv-python
+pillow
+pyyaml
+torch-pruning>=1.3
+thop            # MACs counting
+tqdm
+matplotlib
+pandas
