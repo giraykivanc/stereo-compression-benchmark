@@ -52,5 +52,12 @@ def save(out, epoch, net, opt, sched, scaler, best):
 
 
 def finish(out):
-    """Training step completed — drop the resume state."""
-    _last(out).unlink(missing_ok=True)
+    """Training step completed: keep the final-epoch weights as `<out stem>_final.pth`
+    (to measure checkpoint-selection bias against the best-val checkpoint), then drop the
+    resume state."""
+    p = _last(out)
+    if p.exists():
+        s = torch.load(p, map_location="cpu", weights_only=False)
+        out = Path(out)
+        torch.save({"model": s["net"], "epoch": s["epoch"]}, out.with_name(f"{out.stem}_final{out.suffix}"))
+    p.unlink(missing_ok=True)

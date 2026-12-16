@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use this benchmark, please cite it as below."
+title: "Stereo Compression Benchmark: code, per-scene results and trained weights"
+authors:
+  - family-names: "Kıvanç"
+    given-names: "Şahım Giray"
+    orcid: "https://orcid.org/0000-0002-5206-9654"
+    affiliation: "Independent Researcher, Ankara, Türkiye"
+version: "1.0"
+date-released: "2026-12-16"
+license: MIT
+repository-code: "https://github.com/giraykivanc/stereo-compression-benchmark"
+keywords:
+  - stereo matching
+  - model compression
+  - network pruning
+  - quantization
+  - knowledge distillation
+  - domain generalization

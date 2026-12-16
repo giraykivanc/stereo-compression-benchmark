@@ -239,7 +239,7 @@ the paired baseline. Mean$\pm$std over 3 seeds where available, otherwise a sing
 \begin{{adjustbox}}{{max width=\linewidth}}
 \begin{{tabular}}{{lrrrrrrrr}}
 \toprule
-Config & Params & Size (MB) & EPE & KITTI & ETH3D & Middlebury & $\bar G$ & $\Delta\bar G$ \\
+Config & Params & Size (MiB) & EPE & KITTI & ETH3D & Middlebury & $\bar G$ & $\Delta\bar G$ \\
 \midrule
 {body}
 \bottomrule
@@ -265,15 +265,16 @@ def table_efficiency():
     body = "\n".join(rows)
     return rf"""\begin{{table*}}[t]
 \centering
-\caption{{Compute cost at a fixed $384\times1248$ input (median latency; laptop RTX 3060,
-CPU with {int(EFF.cpu_threads.iloc[0])} threads). INT8 is simulated and has the baseline's
-MACs, so it is omitted.}}
+\caption{{Compute cost at a fixed $384\times1248$ input (median latency over 50 GPU / 10 CPU
+runs, averaged over three independent measurement sessions; laptop RTX 3060, CPU with
+{int(EFF.cpu_threads.iloc[0])} threads; per-session values in
+Supplementary Table~S3). INT8 is simulated and has the baseline's MACs, so it is omitted.}}
 \label{{tab:efficiency}}
 \small
 \begin{{adjustbox}}{{max width=\linewidth}}
 \begin{{tabular}}{{llrrrrr}}
 \toprule
-Network & Config & Params & Ratio & GMACs & GPU (ms) & CPU (ms) \\
+Network & Config & Params & Param.\ ratio & GMACs & GPU (ms) & CPU (ms) \\
 \midrule
 {body}
 \bottomrule

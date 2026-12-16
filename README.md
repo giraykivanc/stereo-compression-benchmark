@@ -1,13 +1,13 @@
 # Stereo Compression Benchmark
 
-Code and results for the paper
+Code, results and trained weights for the paper
 
-> Ş. G. Kıvanç, *Compression Mechanism, Not Ratio, Governs Cross-Domain Generalization of
-> Lightweight Stereo-Matching Networks* (under review).
+> Ş. G. Kıvanç, *Beyond In-Domain Accuracy: How Pruning, Quantization, and Distillation Affect
+> the Cross-Domain Generalization of Lightweight Stereo Networks* (under review).
 
 The benchmark trains three lightweight stereo networks on KITTI 2015, compresses each with
 three families of methods, and measures how compression changes accuracy in domain
-(KITTI-val) and zero-shot out of domain (ETH3D, Middlebury 2014).
+(KITTI-val) and zero-shot out of domain (ETH3D, Middlebury 2014; KITTI 2012 as a near domain).
 
 | Network | Parameters | Source |
 |---|---|---|
@@ -16,23 +16,54 @@ three families of methods, and measures how compression changes accuracy in doma
 | MobileStereoNet-2D | 2.35M | [cogsys-tuebingen/mobilestereonet](https://github.com/cogsys-tuebingen/mobilestereonet) (Apache-2.0) |
 
 Compression families: L1 structured channel pruning (30/50/70%), INT8 fake quantization
-(post-training and quantization-aware training), and knowledge distillation into a ~4×
-smaller student of the same architecture.
+(post-training at several bit-widths and calibrations, and quantization-aware training), and
+knowledge distillation into a ~4× smaller student of the same architecture. Recipe controls
+(FP32 with the same extra KITTI epochs; distillation without the teacher) separate the effect
+of compression from that of the extra training. AnyNet and StereoNet-X are run with five
+seeds, MobileStereoNet-2D with three.
 
 ## Results without retraining
 
-All numbers in the paper are in two files:
-
-- `experiments/results.csv`: one row per (network, method, dataset) with EPE and D1-all.
-  Tags with suffix `_s1`, `_s2` are the repeated seeds (AnyNet and StereoNet-X).
-- `experiments/efficiency.csv`: parameters, MACs, model size and GPU/CPU latency.
+- `experiments/per_scene.csv`: the paper's primary data. One row per (network, configuration,
+  seed, dataset, mask, frame) with pixel counts (`n`, `sum_ae`, `bad1/2/3`, `d1`), so any
+  aggregate (D1, EPE, bad-τ, all or non-occluded pixels) can be recomputed.
+- `experiments/revision_stats.csv`: gap shifts, damage ratios, bootstrap intervals, TOST and
+  Levene tests, computed from `per_scene.csv` by `src.analyze_revision`.
+- `experiments/revision_prereg.md`: the interpretation rules, fixed before the results.
+- `experiments/efficiency.csv`: parameters, MACs and latency (mean of the three sessions in
+  `efficiency_session{1,2,3}.csv`).
+- `experiments/results.csv`: the first-round evaluation (one row per network, method and
+  dataset), kept for reference.
 
 The paper's tables and summary figures are regenerated from these files with
 
 ```
-python -m src.make_paper_assets      # -> paper/figures/*.pdf, paper/tables/*.tex
-python -m src.make_protocol_figure   # -> paper/figures/fig_protocol.pdf
+python -m src.analyze_revision        # -> experiments/revision_stats.csv
+python -m src.make_paper_assets       # -> paper/tables/efficiency.tex
+python -m src.make_revision_assets    # -> paper/tables/{main,mechanism,ptq,robust}.tex, paper/figures/*.pdf
+python -m src.make_protocol_figure    # -> paper/figures/fig_protocol.pdf
 ```
+
+## Trained weights
+
+All 109 checkpoints used in the paper are attached to the
+[GitHub release](https://github.com/giraykivanc/stereo-compression-benchmark/releases) as
+`stereo-compression-benchmark-weights-v1.0.zip` (149 MiB), with the final-epoch weights used
+for the checkpoint-selection analysis in a second archive (94 MiB). Unzip at the repository
+root; files land in `checkpoints/<network>/` with the paths `src.eval_full` expects
+(`seeds/` for seeds 1–4, `controls/` for the recipe controls). `weights/SHA256SUMS.txt` lists
+the hash of every file. With the weights and datasets in place,
+
+```
+python -m src.eval_full --model stereonet          # all configurations of one network
+```
+
+reproduces `experiments/per_scene.csv` exactly (delete the file first, or the finished rows
+are skipped).
+
+The weights are released under CC BY-NC-SA 3.0 (non-commercial), the licence of KITTI, on
+which they were trained (`weights/LICENSE`). The MobileStereoNet-2D models start from the
+authors' SceneFlow checkpoint, which is not redistributed; its hash is in `data/README.md`.
 
 ## Setup
 
@@ -48,27 +79,31 @@ Run every command from the repository root.
 
 ## Reproducing the experiments
 
-`scripts/reproduce.sh` lists every training and evaluation command in order. In short:
+`scripts/reproduce.sh` (first round) and `scripts/revision.sh` (seeds, controls, evaluation,
+statistics, figures) list every command in order. In short:
 
 1. **Pretraining.** AnyNet and StereoNet-X are pretrained on the FlyingThings3D subset
    (`src.train_sceneflow`, 20 epochs). MobileStereoNet-2D starts from its authors'
-   SceneFlow checkpoint (`MSNet2D_SF.ckpt`, linked in the original repository's README).
+   SceneFlow checkpoint (`MSNet2D_SF.ckpt`, see `data/README.md`).
 2. **KITTI baselines.** `src.train_kitti` fine-tunes on KITTI 2015 scenes 0–159 for 300
    epochs; scenes 160–199 are the validation split.
 3. **Compression.**
    - pruning: `src.compression.prune_finetune --ratio 0.3|0.5|0.7` (150 recovery epochs)
-   - INT8 PTQ: `src.evaluate --quant int8` (calibration on KITTI-train)
+   - INT8 PTQ: built at evaluation time by `src.eval_full` (W8/W6/W4, max or percentile
+     calibration on KITTI-train; also on the SceneFlow-only models)
    - INT8 QAT: `src.compression.qat_finetune` (40 epochs)
    - distillation: `src.train_sceneflow --student` (stage 1), then
-     `src.compression.distill_kitti` (stage 2, 300 epochs)
-4. **Evaluation.** `src.evaluate` appends a row to `experiments/results.csv` per dataset
-   (`kitti_val`, `eth3d`, `middlebury`). `src.measure_efficiency` writes
-   `experiments/efficiency.csv`.
+     `src.compression.distill_kitti` (stage 2, 300 epochs; `--lambda_kd 0` for the control)
+4. **Evaluation.** `src.eval_full` evaluates every model on KITTI-val, KITTI 2012, ETH3D and
+   Middlebury (quarter and half resolution) and appends per-scene counts to
+   `experiments/per_scene.csv`; it resumes where it stopped. `src.measure_efficiency`
+   measures MACs and latency.
 
-Every training script saves the best checkpoint by KITTI-val EPE and evaluates that
-checkpoint. Training resumes automatically from `<checkpoint>.last` after an interruption.
-Repeated runs use `--seed 1` and `--seed 2`. The seed-0 runs were unseeded, so retraining
-reproduces the reported numbers within seed variation rather than exactly.
+Every training script saves the checkpoint with the best KITTI-val EPE and also keeps the
+final-epoch weights (`<checkpoint>_final.pth`). Training resumes automatically from
+`<checkpoint>.last` after an interruption. Seed-0 runs were unseeded, so retraining
+reproduces the reported numbers within seed variation rather than exactly; the released
+weights reproduce them exactly.
 
 ## Notes
 
@@ -82,8 +117,10 @@ reproduces the reported numbers within seed variation rather than exactly.
 ## Licence
 
 The code in this repository is released under the MIT licence (`LICENSE`), except
-`src/models/`, which keeps the licences of the original projects.
+`src/models/`, which keeps the licences of the original projects. The trained weights are
+released under CC BY-NC-SA 3.0 (`weights/LICENSE`).
 
 ## Citation
 
-If you use this benchmark, please cite the paper (citation details will be added on publication).
+If you use this benchmark, please cite the paper (citation details will be added on
+publication) or the archived software release (`CITATION.cff`).

@@ -63,13 +63,6 @@ done
 $PY -m src.compression.qat_finetune --model $m --batch 2 --eval
 $PY -m src.compression.distill_kitti --model $m --batch 2 --eval
 
-# ---------------------------------------------------------------- efficiency, tables, figures
-for m in anynet stereonet mobilestereonet2d; do
-  $PY -m src.measure_efficiency --model $m
-done
-$PY -m src.make_paper_assets
-$PY -m src.make_protocol_figure
-# qualitative figures (frames: KITTI-val 15, ETH3D 5, Middlebury 14)
-$PY -m src.make_qualitative_figure --model stereonet
-$PY -m src.make_qualitative_figure --model anynet --name fig_qualitative_anynet --frames 15 5 14
-$PY -m src.make_qualitative_figure --model mobilestereonet2d --name fig_qualitative_mobilestereonet2d --frames 15 5 14
+# ---------------------------------------------------------------- next step
+# The paper's tables and figures come from the per-scene evaluation: continue with
+# scripts/revision.sh (repeated seeds, recipe controls, per-scene evaluation, statistics).

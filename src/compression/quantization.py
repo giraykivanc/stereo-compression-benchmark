@@ -47,7 +47,16 @@ class QuantConv(nn.Module):
     def __init__(self, conv, n_bits=8):
         super().__init__()
         self.conv = conv
-        self.qmax = 2 ** (n_bits - 1) - 1          # 127
+        self.qmax = 2 ** (n_bits - 1) - 1          # 127 (weights and activations)
+        self.w_bits = self.a_bits = n_bits
+        # optional calibration variants (configure()); plain attributes, not buffers, so
+        # QAT checkpoints keep loading strictly. Defaults = the paper's main scheme.
+        self.a_qmax = self.qmax
+        self.calib = "max"                         # "max" | "pct" (percentile of |x|)
+        self.pct = 99.99
+        self.unsigned = False                      # unsigned act grid if calibrated min >= 0
+        self.act_min = None
+        self.act_pct = None
         self.transpose = isinstance(conv, (nn.ConvTranspose2d, nn.ConvTranspose3d))
         self.is3d = isinstance(conv, (nn.Conv3d, nn.ConvTranspose3d))
         # weight layout: normal conv [out, in, *k] -> out=dim0; transpose [in, out, *k]
@@ -65,9 +74,23 @@ class QuantConv(nn.Module):
     def forward(self, x):
         if self.calibrating:
             self.act_max = torch.maximum(self.act_max, x.detach().abs().max())
+            mn = x.detach().min()
+            self.act_min = mn if self.act_min is None else torch.minimum(self.act_min, mn)
+            if self.calib == "pct":
+                v = x.detach().abs().flatten()
+                if v.numel() > 2 ** 22:            # subsample for the quantile
+                    v = v[torch.randint(v.numel(), (2 ** 22,), device=v.device)]
+                q = torch.quantile(v.float(), self.pct / 100)
+                self.act_pct = q if self.act_pct is None else torch.maximum(self.act_pct, q)
         if self.quant:
             c = self.conv
-            x = _fake_quant(x, self.act_max / self.qmax, self.qmax)
+            rng = self.act_pct if (self.calib == "pct" and self.act_pct is not None) else self.act_max
+            if self.unsigned and self.act_min is not None and self.act_min >= 0:
+                levels = 2 * self.a_qmax + 1       # e.g. 255 for 8 bits
+                sc = (rng / levels).clamp_min(1e-12)
+                x = torch.clamp(_RoundSTE.apply(x / sc), 0, levels) * sc
+            else:
+                x = _fake_quant(x, rng / self.a_qmax, self.a_qmax)
             wq = _fake_quant(c.weight, self._weight_scale(), self.qmax)
             if self.transpose:
                 fn = F.conv_transpose3d if self.is3d else F.conv_transpose2d
@@ -91,6 +114,17 @@ def wrap_convs(model, skip_head=True):
         else:
             n += wrap_convs(child, skip_head)
     return n
+
+
+def configure(model, w_bits=8, a_bits=8, calib="max", pct=99.99, unsigned=False):
+    """Post-training variants (call after wrap_convs, before calibrate): weight/activation
+    bit-widths, max or percentile activation calibration, unsigned activation grid."""
+    for m in model.modules():
+        if isinstance(m, QuantConv):
+            m.w_bits, m.a_bits = w_bits, a_bits
+            m.qmax = 2 ** (w_bits - 1) - 1
+            m.a_qmax = 2 ** (a_bits - 1) - 1
+            m.calib, m.pct, m.unsigned = calib, pct, unsigned
 
 
 def _set_flag(model, attr, val):
@@ -117,12 +151,12 @@ def set_quant(model, on=True):
 
 
 def quantized_size_mb(model):
-    """Analytical INT8 size: quantized-conv weights at 1 byte, everything else FP32."""
-    q_ids = set()
+    """Analytical size: quantized-conv weights at w_bits/8 bytes, everything else FP32."""
+    q_bytes = {}
     bytes_ = 0
     for m in model.modules():
         if isinstance(m, QuantConv):
-            q_ids.add(id(m.conv.weight))
+            q_bytes[id(m.conv.weight)] = m.w_bits / 8
     for p in model.parameters():
-        bytes_ += p.numel() * (1 if id(p) in q_ids else 4)
+        bytes_ += p.numel() * q_bytes.get(id(p), 4)
     return bytes_ / 1024 ** 2

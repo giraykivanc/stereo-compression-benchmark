@@ -1,0 +1,22 @@
+{
+  "title": "Stereo Compression Benchmark: code, per-scene results and trained weights",
+  "upload_type": "software",
+  "description": "Code, per-scene evaluation results and trained weights for the paper \"Beyond In-Domain Accuracy: How Pruning, Quantization, and Distillation Affect the Cross-Domain Generalization of Lightweight Stereo Networks\". Three lightweight stereo networks (AnyNet, StereoNet-X, MobileStereoNet-2D) are trained on KITTI 2015, compressed by L1 structured pruning, INT8 quantization (post-training and quantization-aware) and knowledge distillation, and evaluated in domain and zero-shot on ETH3D, Middlebury 2014 and KITTI 2012. The code is MIT-licensed; the trained weights attached to the release are licensed CC BY-NC-SA 3.0 (see weights/LICENSE).",
+  "creators": [
+    {
+      "name": "Kıvanç, Şahım Giray",
+      "affiliation": "Independent Researcher, Ankara, Türkiye",
+      "orcid": "0000-0002-5206-9654"
+    }
+  ],
+  "license": "MIT",
+  "keywords": [
+    "stereo matching",
+    "model compression",
+    "network pruning",
+    "quantization",
+    "knowledge distillation",
+    "domain generalization"
+  ],
+  "version": "1.0"
+}
