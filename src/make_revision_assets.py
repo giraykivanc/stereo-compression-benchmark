@@ -31,7 +31,8 @@ ST = pd.read_csv("experiments/revision_stats.csv")
 CFG_LABEL = {"baseline": "Baseline", "prune30": "Pruning $r{=}0.3$", "prune50": "Pruning $r{=}0.5$",
              "prune70": "Pruning $r{=}0.7$", "ptq-w8a8": "INT8 PTQ", "int8-qat": "INT8 QAT",
              "distill": "KD", "ft40": "FT-40 (control)", "ft150": "FT-150 (control)",
-             "kd-l0": "KD-$\\lambda_0$ (control)", "ptq-w8a8-pct-u": "W8A8, percentile, unsigned",
+             "kd-l0": "KD-$\\lambda_0$ (control)", "ptq-w8a8-pct": "W8A8, percentile, signed",
+             "ptq-w8a8-pct-u": "W8A8, percentile, unsigned",
              "ptq-w6a8": "W6A8", "ptq-w4a8": "W4A8"}
 CONTROL = {"int8-qat": "ft40", "prune30": "ft150", "prune50": "ft150", "prune70": "ft150", "distill": "kd-l0"}
 FAMILY = {"prune30": "prune", "prune50": "prune", "prune70": "prune", "ptq-w8a8": "int8", "int8-qat": "int8",
@@ -65,7 +66,7 @@ def sizes(m):
     r = RES[(RES.model == m) & (RES.dataset == "kitti_val")].drop_duplicates("tag", keep="last").set_index("tag")
     s32, s8 = r.loc["baseline", "size_mb"], r.loc["int8-qat", "size_mb"]
     q = (s32 - s8) / 3                      # quantized-weight bytes at INT8
-    out = {"baseline": s32, "int8-qat": s8, "ptq-w8a8": s8, "ptq-w8a8-pct-u": s8,
+    out = {"baseline": s32, "int8-qat": s8, "ptq-w8a8": s8, "ptq-w8a8-pct": s8, "ptq-w8a8-pct-u": s8,
            "ptq-w6a8": q * 6 / 8 + (s8 - q), "ptq-w4a8": q * 4 / 8 + (s8 - q),
            "ft40": s32, "ft150": s32}
     for t in ("prune30", "prune50", "prune70", "distill"):
@@ -84,6 +85,12 @@ def fmt_ci(lo, hi, nd=2):
     if np.isnan(lo):
         return ""
     return f"\\,[{fmt(lo, nd)}, {fmt(hi, nd)}]"
+
+
+def seed0_gap(m):
+    """Generalization gap of the first-seed baseline (reference of the single-run rows)."""
+    x = D[(D.model == m) & (D.cfg == "baseline") & (D.seed == 0)].groupby("dataset").d1.mean()
+    return (x["eth3d"] + x["mid"]) / 2 - x["kitti_val"]
 
 
 # ---------------------------------------------------------------- tables
@@ -112,12 +119,14 @@ def table_main():
                          f"{fmt(mi)} & {fmt(g)} & {sh} \\\\")
         lines.append("\\addlinespace")
     body = "\n".join(lines[:-1])
+    g0 = seed0_gap("mobilestereonet2d")
     tex = rf"""\begin{{table*}}[t]
 \centering
 \caption{{Accuracy of every configuration (D1 error in \%, all valid pixels; mean over $n$ seeds).
 Storage is the compression ratio of the stored model. $\bar G$ is the generalization gap
 (Eq.~\ref{{eq:gap}}) and $\Delta\bar G$ its shift relative to the baseline of the same seed, with
-95\% $t$-interval over seeds; single runs have no interval.}}
+95\% $t$-interval over seeds; single runs have no interval and are paired with the first-seed
+baseline (MSNet2D: $\bar G = {g0:.2f}$, against the three-seed mean shown).}}
 \label{{tab:main}}
 \small
 \begin{{adjustbox}}{{max width=\linewidth}}
@@ -194,7 +203,7 @@ $\Delta\bar G_{{\mathrm{{rel}}}}$ [95\% CI] & vs.\ control ($p$) \\
 
 
 def table_ptq():
-    cfgs = ["ptq-w8a8", "ptq-w8a8-pct-u", "ptq-w6a8", "ptq-w4a8"]
+    cfgs = ["ptq-w8a8", "ptq-w8a8-pct", "ptq-w8a8-pct-u", "ptq-w6a8", "ptq-w4a8"]
     lines = []
     for m in NETS:
         sz = sizes(m)
@@ -216,7 +225,9 @@ def table_ptq():
 \centering
 \caption{{Post-training quantization variants: calibration method and weight bit-width.
 $\delta_{{\mathrm{{in}}}}$ is the in-domain D1 increase, $\Delta\bar G$ and $\Delta\bar G_{{\mathrm{{rel}}}}$
-the absolute and relative gap shifts (mean over $n$ seeds, 95\% $t$-interval).}}
+the absolute and relative gap shifts (mean over $n$ seeds, 95\% $t$-interval). The unsigned
+grid applies only to quantizer inputs that are non-negative during calibration: all of AnyNet's,
+74\% of MSNet2D's, and none of StereoNet-X's, whose activations are LeakyReLU.}}
 \label{{tab:ptq}}
 \small
 \begin{{adjustbox}}{{max width=\linewidth}}

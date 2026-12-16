@@ -63,7 +63,8 @@ for s in 1 2; do
     --baseline "$b" --out $d/int8_qat_s$s.pth --tag int8-qat_s$s
 done
 
-# per-scene evaluation of every model, PTQ variant and SceneFlow-only model (resumable)
+# per-scene evaluation of every model, PTQ variant, SceneFlow-only model and the
+# calibration-sample study (ptq-cal<crops>-s<draw>, first seed of AnyNet / StereoNet-X); resumable
 for m in anynet stereonet mobilestereonet2d; do $PY -m src.eval_full --model $m; done
 
 # E6: three independent timing sessions (GPU otherwise idle), averaged
@@ -85,6 +86,7 @@ EOF
 $PY -m src.analyze_revision
 $PY -m src.make_paper_assets        # efficiency table
 $PY -m src.make_revision_assets     # main tables/figures and Supplementary Table S1
+$PY -m src.make_round2_assets       # Supplementary Tables S5-S7
 $PY -m src.make_protocol_figure
 $PY -m src.make_qualitative_figure --model stereonet
 for m in anynet mobilestereonet2d; do

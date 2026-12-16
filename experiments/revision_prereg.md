@@ -1,6 +1,7 @@
 # Revision: interpretation rules fixed before the results (written 2026-12-11)
+_2026-12-16: a local file path in the fourth line was replaced by a description; no rule was changed._
 
-Written after the self-review (D:\Hakemlik\reviews\IVC-SELF-2026-01-review.md) and before any
+Written after an internal pre-submission review of the manuscript and before any
 E1 control run had started. The rules below decide how the paper's story changes; they
 are not to be edited after the E1/E2 results are known (additions must be dated and
 marked as post hoc).
@@ -51,3 +52,18 @@ marked as post hoc).
   relative (log-ratio) scale.
 - Confidence intervals: hierarchical bootstrap over seeds and scenes (2,000 resamples,
   paired), alongside the t-interval over seeds.
+
+## Addition 2026-12-16 (before any run of the calibration study; round-2 review item 4)
+Calibration-sample study for W8A8 PTQ (max calibration, signed grid, as in the main paper):
+seed-0 baselines of AnyNet and StereoNet-X, 10 calibration draws (calibration seeds 0-9) at
+each of two calibration-set sizes, 50 crops (the paper's setting) and 200 crops, evaluated on
+KITTI-val, ETH3D and Middlebury (quarter), primary protocol. The original unseeded round-1
+draw cannot be reproduced and is reported as an additional observation only.
+- Reported: per network and size, the 10 gap shifts (min, median, max) and in-domain damage.
+- "Robust to the calibration sample" is claimed at a size only if all 10 draws give a gap
+  shift above +1.0 D1 point (outside the equivalence margin). Otherwise the paper states the
+  fraction of draws that widen the gap by more than +1.0 and that the outcome depends on the
+  draw.
+- A larger calibration set is recommended only if the range of the gap shift over draws at
+  200 crops is smaller than at 50 crops on both networks.
+- The PTQ results of the main tables (calibration seed 0, 50 crops) are not replaced.

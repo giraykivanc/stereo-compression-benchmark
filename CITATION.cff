@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you use this benchmark, please cite it as below."
-title: "Stereo Compression Benchmark: code, per-scene results and trained weights"
+title: "Stereo Compression Benchmark: code and per-scene results"
 authors:
   - family-names: "Kıvanç"
     given-names: "Şahım Giray"

@@ -14,6 +14,7 @@ Writes experiments/revision_stats.csv and prints a summary.
 
 import argparse
 import itertools
+import zlib
 
 import numpy as np
 import pandas as pd
@@ -111,7 +112,8 @@ def main():
     ap.add_argument("--mid", default="mid_q")
     args = ap.parse_args()
     d = scene_table(args.mask, args.mid)
-    rng = np.random.default_rng(0)
+    # one generator per cell, seeded from its name: intervals do not depend on which other
+    # configurations exist or on their order
     rows = []
     for m in d.model.unique():
         for cfg in sorted(c for c in d[d.model == m].cfg.unique() if c not in ("baseline", "sf-fp32")):
@@ -122,6 +124,7 @@ def main():
                 ps = per_seed(arr, metric, scale)
                 sh = ps[:, 2]
                 lo, hi = tci(sh)
+                rng = np.random.default_rng(zlib.crc32(f"{m}|{cfg}|{metric}|{scale}".encode()))
                 blo, bhi = boot(arr, metric, scale, rng)
                 r = {"model": m, "cfg": cfg, "metric": metric, "scale": scale, "n_seeds": len(sh),
                      "d_in": ps[:, 0].mean(), "d_out": ps[:, 1].mean(),

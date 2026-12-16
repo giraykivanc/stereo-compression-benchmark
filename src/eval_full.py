@@ -24,6 +24,7 @@ triples are skipped. One process per network (shared `models` package).
 import argparse
 import csv
 import gc
+import itertools
 import re
 from pathlib import Path
 
@@ -53,6 +54,8 @@ def final_path(path):
 SEEDS = {"anynet": [0, 1, 2, 3, 4], "stereonet": [0, 1, 2, 3, 4], "mobilestereonet2d": [0, 1, 2]}
 SF_CKPT = {"anynet": "checkpoints/anynet/sceneflow.pth", "stereonet": "checkpoints/stereonet/sceneflow.pth",
            "mobilestereonet2d": "checkpoints/mobilestereonet/MSNet2D_SF.ckpt"}
+# calibration-sample study: W8A8 max calibration, 10 draws at each calibration-set size (crops)
+CAL_MODELS, CAL_SIZES = ("anynet", "stereonet"), (50, 200)
 # post-training quantization variants: name -> (w_bits, a_bits, calib, unsigned)
 PTQ = {"ptq-w8a8": (8, 8, "max", False), "ptq-w8a8-pct": (8, 8, "pct", False),
        "ptq-w8a8-pct-u": (8, 8, "pct", True), "ptq-w6a8": (6, 8, "max", False),
@@ -147,6 +150,8 @@ def configs(m):
         out += [(c, s) for c in PTQ]
         if s == 0:
             out += [("ptq-w8a8-c1", 0), ("ptq-w8a8-c2", 0)]   # calibration-draw variance
+            if m in CAL_MODELS:                               # calibration study (round-2 review)
+                out += [(f"ptq-cal{n}-s{k}", 0) for n in CAL_SIZES for k in range(10)]
         out += [(f"{c}-final", s) for c in TRAINED
                 if final_path(p["base"] if c == "baseline" else p[c]).exists()]
     if Path(SF_CKPT[m]).exists():
@@ -166,11 +171,14 @@ def calib_loader(source, seed):
     return DataLoader(ds, batch_size=2, shuffle=True, num_workers=0, generator=g)
 
 
-def ptq(model, spec, source="kitti", seed=0):
+def ptq(model, spec, source="kitti", seed=0, crops=50):
     w, a, calib, uns = spec
     Q.wrap_convs(model.net)
     Q.configure(model.net, w_bits=w, a_bits=a, calib=calib, unsigned=uns)
-    Q.calibrate(model, calib_loader(source, seed), n_batches=25)
+    loader, nb = calib_loader(source, seed), crops // 2
+    # more crops than one pass over the training set: continue into further shuffled passes
+    batches = itertools.chain.from_iterable(itertools.repeat(loader, -(-nb // len(loader))))
+    Q.calibrate(model, batches, n_batches=nb)
     Q.set_quant(model.net, True)
     return model
 
@@ -205,6 +213,9 @@ def build(m, cfg, s, dev="cuda"):
         Q.set_quant(net.net, True)
     elif cfg in ("ft40", "ft150"):
         load_weights(net, m, p[cfg])
+    elif cfg.startswith("ptq-cal"):
+        n, k = map(int, re.fullmatch(r"ptq-cal(\d+)-s(\d+)", cfg).groups())
+        ptq(net, PTQ["ptq-w8a8"], seed=k, crops=n)
     elif cfg.startswith("ptq-"):
         mm = re.fullmatch(r"(ptq-w8a8)-c(\d)", cfg)
         ptq(net, PTQ[mm.group(1)] if mm else PTQ[cfg], seed=int(mm.group(2)) if mm else 0)

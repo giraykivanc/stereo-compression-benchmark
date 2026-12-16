@@ -29,7 +29,8 @@ seeds, MobileStereoNet-2D with three.
   aggregate (D1, EPE, bad-τ, all or non-occluded pixels) can be recomputed.
 - `experiments/revision_stats.csv`: gap shifts, damage ratios, bootstrap intervals, TOST and
   Levene tests, computed from `per_scene.csv` by `src.analyze_revision`.
-- `experiments/revision_prereg.md`: the interpretation rules, fixed before the results.
+- `experiments/revision_prereg.md`: the interpretation rules, fixed before the results (later
+  additions are dated, e.g. the calibration-sample study of 2026-12-16).
 - `experiments/efficiency.csv`: parameters, MACs and latency (mean of the three sessions in
   `efficiency_session{1,2,3}.csv`).
 - `experiments/results.csv`: the first-round evaluation (one row per network, method and
@@ -41,6 +42,7 @@ The paper's tables and summary figures are regenerated from these files with
 python -m src.analyze_revision        # -> experiments/revision_stats.csv
 python -m src.make_paper_assets       # -> paper/tables/efficiency.tex
 python -m src.make_revision_assets    # -> paper/tables/{main,mechanism,ptq,robust}.tex, paper/figures/*.pdf
+python -m src.make_round2_assets      # -> paper/tables/{fullstats,holm,calib}.tex (Supplementary Tables S5-S7)
 python -m src.make_protocol_figure    # -> paper/figures/fig_protocol.pdf
 ```
 
