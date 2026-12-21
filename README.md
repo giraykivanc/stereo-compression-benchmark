@@ -50,12 +50,16 @@ python -m src.make_protocol_figure    # -> paper/figures/fig_protocol.pdf
 
 ## Trained weights
 
-All 109 checkpoints used in the paper are archived at Zenodo,
-[doi:10.5281/zenodo.25290000](https://doi.org/10.5281/zenodo.25290000), as
-`stereo-compression-benchmark-weights-v1.0.zip` (149 MiB), with the final-epoch weights used
-for the checkpoint-selection analysis in a second archive (94 MiB). The same files are
-attached to the [v1.0 GitHub release](https://github.com/giraykivanc/stereo-compression-benchmark/releases/tag/v1.0). Unzip at the repository
-root; files land in `checkpoints/<network>/` with the paths `src.eval_full` expects
+All 115 checkpoints used in the paper are archived at Zenodo,
+[doi:10.5281/zenodo.25290000](https://doi.org/10.5281/zenodo.25290000):
+`stereo-compression-benchmark-weights-v1.0.zip` (149 MiB, 109 checkpoints), with the
+final-epoch weights used for the checkpoint-selection analysis in a second archive (94 MiB),
+and `stereo-compression-benchmark-weights-v1.1-msnet2d-controls.zip` (114 MiB), the
+MobileStereoNet-2D recipe controls FT-40 and FT-150 (seeds 0â€“2, selected and final-epoch
+weights) added in v1.1 of the weights. The same files are attached to the
+[v1.0](https://github.com/giraykivanc/stereo-compression-benchmark/releases/tag/v1.0) and
+[v1.2](https://github.com/giraykivanc/stereo-compression-benchmark/releases/tag/v1.2) GitHub
+releases. Unzip all archives at the repository root; files land in `checkpoints/<network>/` with the paths `src.eval_full` expects
 (`seeds/` for seeds 1–4, `controls/` for the recipe controls). `weights/SHA256SUMS.txt` lists
 the hash of every file. With the weights and datasets in place,
 

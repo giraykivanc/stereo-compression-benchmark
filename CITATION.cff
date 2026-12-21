@@ -6,8 +6,8 @@ authors:
     given-names: "Şahım Giray"
     orcid: "https://orcid.org/0000-0002-5206-9654"
     affiliation: "Independent Researcher, Ankara, Türkiye"
-version: "1.1"
-date-released: "2026-12-16"
+version: "1.2"
+date-released: "2026-12-21"
 license: MIT
 repository-code: "https://github.com/giraykivanc/stereo-compression-benchmark"
 doi: "10.5281/zenodo.25289223"
