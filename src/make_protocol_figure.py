@@ -46,7 +46,7 @@ def main():
     ax.axis("off")
 
     ax.text(1, 41.5, "3 networks: AnyNet (35K)  ·  StereoNet-X (400K)  ·  MSNet2D (2.35M)"
-            "      repeated runs: 5 seeds (AnyNet, StereoNet-X), 3 (MSNet2D)",
+            "      seeds: 5, 5, 3 (MSNet2D KD and r = 0.7: one run)",
             fontsize=7, color=MUTED, va="center")
 
     # 1) pretraining  2) baseline

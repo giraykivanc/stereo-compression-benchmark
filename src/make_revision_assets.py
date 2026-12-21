@@ -181,7 +181,8 @@ def table_mechanism():
 \centering
 \caption{{Decomposition of the gap shift for the two networks with five seeds. $\delta_{{\mathrm{{in}}}}$
 and $\delta_{{\mathrm{{out}}}}$ are the increases of the in-domain and mean out-of-domain D1 error
-(points), $\rho$ their ratio (omitted when $\delta_{{\mathrm{{in}}}}<0.3$), $\Delta\bar G$ the
+(points), $\rho$ the ratio of their seed means (omitted when $\delta_{{\mathrm{{in}}}}<0.3$, where a ratio
+to a near-zero denominator is unstable), $\Delta\bar G$ the
 absolute and $\Delta\bar G_{{\mathrm{{rel}}}}$ the relative gap shift (Eq.~\ref{{eq:relgap}}), each with
 95\% $t$-interval. The last column is the mean paired difference of $\Delta\bar G$ to the method's
 recipe control (Sect.~\ref{{sec:controls}}), with the $p$-value of a paired $t$-test.}}

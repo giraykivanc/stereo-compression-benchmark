@@ -119,13 +119,13 @@ def fullstats():
 \begin{table}[p]
 \centering
 \caption{Every configuration on every scale (mean over $n$ seeds; 95\% $t$-interval over seeds
-where $n\geq2$). $\Delta\bar G$: absolute gap shift (D1 points) with its hierarchical
-bootstrap interval over seeds and scenes; $\Delta\bar G_{\mathrm{rel}}$: relative gap shift
+where $n\geq2$). $\Delta\bar G$: absolute gap shift (D1 points) with its crossed
+bootstrap interval over seeds and scenes (one scene draw shared by all seeds); $\Delta\bar G_{\mathrm{rel}}$: relative gap shift
 for each target domain separately (log ratio of compressed to baseline D1 in the target
 domain minus that on KITTI-val); $\Delta\bar G_{\mathrm{EPE}}$: gap shift in EPE (px);
 $\delta$: in-domain damage (D1 points) on KITTI-val, used for checkpoint selection, and on
 KITTI 2012, which plays no part in selection. Single-run rows (MSNet2D) are paired with the
-seed-0 baseline; for them the bootstrap resamples scenes only.}
+first-run baseline; for them the bootstrap resamples scenes only.}
 \label{tab:fullstats}
 \small
 \begin{adjustbox}{max width=\linewidth}

@@ -18,8 +18,8 @@ three families of methods, and measures how compression changes accuracy in doma
 Compression families: L1 structured channel pruning (30/50/70%), INT8 fake quantization
 (post-training at several bit-widths and calibrations, and quantization-aware training), and
 knowledge distillation into a ~4× smaller student of the same architecture. Recipe controls
-(FP32 with the same extra KITTI epochs; distillation without the teacher) separate the effect
-of compression from that of the extra training. AnyNet and StereoNet-X are run with five
+(FP32 with the same extra KITTI epochs; distillation without the teacher) match the extra
+training of each method. AnyNet and StereoNet-X are run with five
 seeds, MobileStereoNet-2D with three.
 
 ## Results without retraining
@@ -43,6 +43,8 @@ python -m src.analyze_revision        # -> experiments/revision_stats.csv
 python -m src.make_paper_assets       # -> paper/tables/efficiency.tex
 python -m src.make_revision_assets    # -> paper/tables/{main,mechanism,ptq,robust}.tex, paper/figures/*.pdf
 python -m src.make_round2_assets      # -> paper/tables/{fullstats,holm,calib}.tex (Supplementary Tables S5-S7)
+python -m src.make_kd_sensitivity     # -> paper/tables/kd_sens.tex (Supplementary Table S8)
+python -m src.make_method_contrasts   # -> paper/tables/contrasts.tex (Supplementary Table S9)
 python -m src.make_protocol_figure    # -> paper/figures/fig_protocol.pdf
 ```
 

@@ -9,6 +9,7 @@
 #   E4b prune30 / prune70 for seeds 1-4
 #   E5  MobileStereoNet-2D seeds 1, 2: baseline, prune30, prune50, int8-qat (batch 2)
 #   E6  latency in three independent sessions
+#   E7  MobileStereoNet-2D recipe controls ft40 / ft150, seeds 0-2 (batch 2; added 2026-12-17/18)
 # then the per-scene evaluation of every model (experiments/per_scene.csv), the statistics
 # (experiments/revision_stats.csv) and the paper's tables and figures.
 # Every training script resumes from <out>.last and keeps <out>_final.pth (final-epoch weights).
@@ -62,6 +63,15 @@ for s in 1 2; do
   $PY -m src.compression.qat_finetune --model $M --seed $s --batch 2 \
     --baseline "$b" --out $d/int8_qat_s$s.pth --tag int8-qat_s$s
 done
+# E7
+c=checkpoints/$M/controls; mkdir -p $c
+for s in 0 1 2; do
+  [ "$s" -eq 0 ] && b=checkpoints/$M/kitti.pth || b=$d/kitti_s$s.pth
+  $PY -m src.train_kitti --model $M --seed $s --batch 2 --init_from "$b" \
+    --epochs 40 --lr 1e-4 --lr_decay_epochs 30 --out $c/ft40$(sfx $s).pth
+  $PY -m src.train_kitti --model $M --seed $s --batch 2 --init_from "$b" \
+    --epochs 150 --lr 2e-4 --lr_decay_epochs 100 --out $c/ft150$(sfx $s).pth
+done
 
 # per-scene evaluation of every model, PTQ variant, SceneFlow-only model and the
 # calibration-sample study (ptq-cal<crops>-s<draw>, first seed of AnyNet / StereoNet-X); resumable
@@ -87,6 +97,8 @@ $PY -m src.analyze_revision
 $PY -m src.make_paper_assets        # efficiency table
 $PY -m src.make_revision_assets     # main tables/figures and Supplementary Table S1
 $PY -m src.make_round2_assets       # Supplementary Tables S5-S7
+$PY -m src.make_kd_sensitivity      # Supplementary Table S8
+$PY -m src.make_method_contrasts    # Supplementary Table S9
 $PY -m src.make_protocol_figure
 $PY -m src.make_qualitative_figure --model stereonet
 for m in anynet mobilestereonet2d; do

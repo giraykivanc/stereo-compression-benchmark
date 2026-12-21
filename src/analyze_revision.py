@@ -66,7 +66,7 @@ def cell_arrays(d, m, cfg, metric):
         for ds in ("kitti_val", "eth3d", "mid"):
             a = cs[cs.dataset == ds].set_index("frame")[metric]
             b = rs[rs.dataset == ds].set_index("frame")[metric]
-            idx = a.index.intersection(b.index)
+            idx = a.index.intersection(b.index).sort_values()   # same scene order in every seed
             if len(idx) == 0:
                 break
             pair[ds] = (a[idx].to_numpy(), b[idx].to_numpy())
@@ -85,15 +85,20 @@ def per_seed(arr, metric, scale):
 
 
 def boot(arr, metric, scale, rng):
+    """Crossed bootstrap: seeds and scenes are resampled independently, and one draw of
+    scene indices per dataset is shared by every seed of the replicate (the same test
+    scenes occur under every seed)."""
     seeds = list(arr)
+    sizes = {k: len(arr[seeds[0]][k][0]) for k in arr[seeds[0]]}
+    assert all(len(arr[s][k][0]) == n for s in seeds for k, n in sizes.items()), "scene sets differ across seeds"
     res = np.empty(B)
     for i in range(B):
+        js = {k: rng.integers(0, n, n) for k, n in sizes.items()}
         vals = []
         for s in rng.choice(seeds, len(seeds)):
             c, b = {}, {}
             for k, (x, y) in arr[s].items():
-                j = rng.integers(0, len(x), len(x))
-                c[k], b[k] = x[j].mean(), y[j].mean()
+                c[k], b[k] = x[js[k]].mean(), y[js[k]].mean()
             vals.append(shift(c, b, metric, scale)[2])
         res[i] = np.mean(vals)
     return np.percentile(res, [2.5, 97.5])
